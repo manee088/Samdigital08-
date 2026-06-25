@@ -1,0 +1,247 @@
+<script>
+        // Global Application State Mock
+        const platformState = {
+            currentUser: null,
+            products: {
+                affiliate: {
+                    title: "Affiliate Marketing Blueprint",
+                    price: "$29.00",
+                    desc: "The step-by-step master plan to launching automated high-ticket commissions from scratch.",
+                    link: "#"
+                },
+                forex: {
+                    title: "Forex Trading Playbook",
+                    price: "$49.00",
+                    desc: "Decode live institutional market charts, structure risk, and execute raw price action setups.",
+                    link: "#"
+                },
+                stories: {
+                    title: "Epic Adventure Stories",
+                    price: "Premium Subscription",
+                    desc: "Immerse yourself in premium narrative universes. Volume 1 open instantly to all explorers.",
+                    link: "#"
+                }
+            },
+            reviews: {
+                affiliate: [],
+                forex: []
+            },
+            chatMessages: [
+                { user: "System Core", text: "Global node established. Welcome to Samdigital08 Network.", time: "12:00", system: true },
+                { user: "Alpha_Trader", text: "The raw price action setups in the forex playbook are insane. Caught 40 pips on London open.", time: "14:23", system: false },
+                { user: "NicheMaster", text: "Automated storefront setup completed. Whop integration is incredibly smooth.", time: "15:41", system: false }
+            ]
+        };
+
+        // Initialize App & Simulation Loading Screen
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(() => {
+                const loader = document.getElementById("pageLoader");
+                if (loader) {
+                    loader.style.transition = "opacity 0.5s ease";
+                    loader.style.opacity = "0";
+                    setTimeout(() => loader.remove(), 500);
+                }
+            }, 1200);
+
+            // Sync structural DOM with standard data values
+            syncDOMWithCMSState();
+            renderChatStream();
+        });
+
+        // View Router Switching Core
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            const targetedSection = document.getElementById(viewId);
+            if (targetedSection) {
+                targetedSection.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // Auth Modal Controls
+        function openAuthModal() {
+            const modal = document.getElementById("authModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById("authModal");
+            modal.classList.remove("flex");
+            modal.classList.add("hidden");
+            document.getElementById("loginForm").reset();
+        }
+
+        // Mock Authentication Handler
+        document.getElementById("loginForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const user = document.getElementById("authUsername").value.trim();
+            
+            platformState.currentUser = user;
+            
+            // Adjust header system status UI
+            document.getElementById("authStatus").innerHTML = `
+                <div class="flex items-center space-x-3 bg-slate-950 border border-slate-800 py-1 px-3 rounded-xl">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-xs font-semibold tracking-wide text-slate-300">${user}</span>
+                    <button onclick="logoutProfile()" class="text-[11px] text-rose-400 hover:underline font-bold pl-1">Exit</button>
+                </div>
+            `;
+
+            // Reveal hidden Admin Desk operations block if logged in as admin
+            if (user.toLowerCase() === "admin") {
+                document.getElementById("adminBtn").classList.remove("hidden");
+            }
+
+            closeAuthModal();
+        });
+
+        function logoutProfile() {
+            platformState.currentUser = null;
+            document.getElementById("adminBtn").classList.add("hidden");
+            document.getElementById("authStatus").innerHTML = `
+                <button onclick="openAuthModal()" class="text-sm bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold px-4 py-1.5 rounded-lg transition">Login</button>
+            `;
+            switchView('home');
+        }
+
+        // Dynamic Database (CMS Engine) Synchronization
+        function syncDOMWithCMSState() {
+            Object.keys(platformState.products).forEach(key => {
+                const data = platformState.products[key];
+                
+                // Hompage Card sync
+                if (document.getElementById(`card-title-${key}`)) document.getElementById(`card-title-${key}`).innerText = data.title;
+                if (document.getElementById(`card-desc-${key}`)) document.getElementById(`card-desc-${key}`).innerText = data.desc;
+                
+                // Detailed Subpage asset sync
+                if (document.getElementById(`page-title-${key}`)) document.getElementById(`page-title-${key}`).innerText = data.title;
+                if (document.getElementById(`page-price-${key}`)) document.getElementById(`page-price-${key}`).innerText = data.price;
+                if (document.getElementById(`page-desc-${key}`)) document.getElementById(`page-desc-${key}`).innerText = data.desc;
+                
+                const linkAsset = document.getElementById(`page-link-${key}`);
+                if (linkAsset) {
+                    linkAsset.href = data.link;
+                    if(data.link === "#" || data.link === "") {
+                        linkAsset.innerText = "Checkout Gateway Unavailable";
+                        linkAsset.className = "inline-block bg-slate-800 text-slate-500 font-bold text-center px-8 py-3.5 rounded-xl cursor-not-allowed pointer-events-none";
+                    } else {
+                        linkAsset.innerText = key === "stories" ? "Unlock Master Access" : "Access Checkout Gateway";
+                        // Restore custom colored styling hooks per target asset
+                        if (key === 'affiliate') linkAsset.className = "inline-block bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-center px-8 py-3.5 rounded-xl transition shadow-lg shadow-emerald-500/20";
+                        if (key === 'forex') linkAsset.className = "inline-block bg-blue-500 hover:bg-blue-600 text-white font-bold text-center px-8 py-3.5 rounded-xl transition shadow-lg shadow-blue-500/20";
+                        if (key === 'stories') linkAsset.className = "inline-block bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-center px-8 py-3.5 rounded-xl transition shadow-lg shadow-amber-500/20";
+                    }
+                }
+            });
+        }
+
+        // Admin CMS Content Broadcaster submission
+        document.getElementById("cmsForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const target = document.getElementById("targetPage").value;
+            
+            platformState.products[target].title = document.getElementById("editTitle").value.trim();
+            platformState.products[target].price = document.getElementById("editPrice").value.trim();
+            platformState.products[target].desc = document.getElementById("editDesc").value.trim();
+            platformState.products[target].link = document.getElementById("editLink").value.trim();
+
+            syncDOMWithCMSState();
+            document.getElementById("cmsForm").reset();
+            
+            // Pop temporary feedback notice alert element cleanly
+            const alertBox = document.createElement("div");
+            alertBox.className = "fixed bottom-6 right-6 bg-purple-600 text-white text-xs font-black px-5 py-3 rounded-xl shadow-2xl z-50 animate-bounce";
+            alertBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> Configuration Synchronized Successfully!`;
+            document.body.appendChild(alertBox);
+            setTimeout(() => alertBox.remove(), 3500);
+
+            switchView('home');
+        });
+
+        // Populate Input defaults automatically when selecting targets in CMS configuration desk
+        document.getElementById("targetPage").addEventListener("change", (e) => {
+            const product = platformState.products[e.target.value];
+            document.getElementById("editTitle").value = product.title;
+            document.getElementById("editPrice").value = product.price;
+            document.getElementById("editDesc").value = product.desc;
+            document.getElementById("editLink").value = product.link === "#" ? "" : product.link;
+        });
+
+        // Ratings & User Reviews Controller
+        function submitReview(event, niche) {
+            event.preventDefault();
+            const rating = document.getElementById(`rate-score-${niche}`).value;
+            const comment = document.getElementById(`rate-comment-${niche}`).value.trim();
+            const reviewer = platformState.currentUser || "Anonymous Explorer";
+
+            platformState.reviews[niche].unshift({
+                reviewer,
+                rating: parseInt(rating),
+                comment,
+                date: new Date().toLocaleDateString()
+            });
+
+            document.getElementById(`rate-comment-${niche}`).value = "";
+            renderReviews(niche);
+        }
+
+        function renderReviews(niche) {
+            const container = document.getElementById(`reviews-list-${niche}`);
+            const dataPool = platformState.reviews[niche];
+
+            if (dataPool.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 italic">No verified platform reviews logged yet.</p>`;
+                return;
+            }
+
+            container.innerHTML = dataPool.map(rev => `
+                <div class="bg-slate-900 border border-slate-800/60 p-3 rounded-xl">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-user text-[10px] text-slate-500"></i> ${rev.reviewer}
+                        </span>
+                        <span class="text-[10px] text-slate-500">${rev.date}</span>
+                    </div>
+                    <div class="text-amber-400 text-[10px] mb-1.5">${"★".repeat(rev.rating)}${"☆".repeat(5-rev.rating)}</div>
+                    <p class="text-xs text-slate-400 leading-relaxed">${rev.comment}</p>
+                </div>
+            `).join('');
+        }
+
+        // Live Chat Interface Stream Controller
+        function renderChatStream() {
+            const container = document.getElementById("forum-chat-stream");
+            container.innerHTML = platformState.chatMessages.map(msg => {
+                if (msg.system) {
+                    return `<div class="bg-slate-900/60 border border-slate-800 text-center py-1.5 px-3 rounded-xl text-[11px] font-medium text-slate-500 tracking-wide">${msg.text}</div>`;
+                }
+                return `
+                    <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl max-w-[85%] self-start">
+                        <div class="flex items-baseline space-x-2 mb-0.5">
+                            <span class="font-black text-xs text-emerald-400">${msg.user}</span>
+                            <span class="text-[9px] text-slate-500">${msg.time}</span>
+                        </div>
+                        <p class="text-slate-300 leading-relaxed text-xs">${msg.text}</p>
+                    </div>
+                `;
+            }).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        document.getElementById("forumForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const msgInput = document.getElementById("forumMsg");
+            const text = msgInput.value.trim();
+            const user = platformState.currentUser || "Guest_Explorer";
+            
+            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            platformState.chatMessages.push({ user, text, time: timeStr, system: false });
+            msgInput.value = "";
+            renderChatStream();
+        });
+    </script>
