@@ -750,5 +750,74 @@
                 alert('✅ Review posted!');
             } catch (err) {
                 alert('Error: ' + err.message);
+            };
+
+        // ── CMS Save ──
+        document.getElementById('cmsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('saveBtn');
+            const target = document.getElementById('targetPage').value;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Deploying…`;
+
+            try {
+                await setDoc(doc(db, "cms_pages", target), {
+                    title: document.getElementById('editTitle').value,
+                    price: document.getElementById('editPrice').value,
+                    description: document.getElementById('editDesc').value,
+                    link: document.getElementById('editLink').value,
+                    updatedAt: new Date().toISOString()
+                });
+                alert('✅ Changes deployed across platform.');
+                document.getElementById('cmsForm').reset();
+                switchView('home');
+            } catch (err) {
+                alert('❌ ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> Deploy Live Changes`;
             }
+        });
+
+        // ── Auth Handlers ──
+        document.getElementById('googleAuthBtn').addEventListener('click', () =>
+            signInWithPopup(auth, googleProvider).catch(e => alert(e.message))
+        );
+        document.getElementById('loginBtn').addEventListener('click', () => {
+            const email = document.getElementById('authEmail').value;
+            const pass = document.getElementById('authPass').value;
+            signInWithEmailAndPassword(auth, email, pass).catch(e => alert(e.message));
+        });
+        document.getElementById('registerBtn').addEventListener('click', () => {
+            const email = document.getElementById('authEmail').value;
+            const pass = document.getElementById('authPass').value;
+            createUserWithEmailAndPassword(auth, email, pass).catch(e => alert(e.message));
+        });
+    </script>
+
+    <!-- ─── VIEW SWITCHER ─── -->
+    <script>
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            const target = document.getElementById(viewId);
+            if (target) target.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openAuthModal() {
+            document.getElementById('authModal').classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        }
+
+        // Close modal on backdrop click
+        document.getElementById('authModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAuthModal();
+        });
+    </script>
+
+</body>
+</html>
   
