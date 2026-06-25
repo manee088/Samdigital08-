@@ -606,36 +606,55 @@
 
         window.currentUserData = null;
 
-        // ── CMS Sync ──
+        // ── CMS Sync (FIXED: handles missing docs, increments counter properly) ──
         const sections = ['affiliate', 'forex', 'stories'];
         let loadedCount = 0;
 
         sections.forEach(pageId => {
             onSnapshot(doc(db, "cms_pages", pageId), (snap) => {
+                // Default values if doc doesn't exist
+                let data = null;
                 if (snap.exists()) {
-                    const data = snap.data();
-                    const titleEl = document.getElementById(`card-title-${pageId}`);
-                    const descEl = document.getElementById(`card-desc-${pageId}`);
-                    const pTitle = document.getElementById(`page-title-${pageId}`);
-                    const pPrice = document.getElementById(`page-price-${pageId}`);
-                    const pDesc = document.getElementById(`page-desc-${pageId}`);
-                    const pLink = document.getElementById(`page-link-${pageId}`);
+                    data = snap.data();
+                }
+                const title = data?.title || (pageId === 'affiliate' ? 'Affiliate Marketing Blueprint' :
+                    pageId === 'forex' ? 'Forex Trading Playbook' : 'Epic Adventure Stories');
+                const desc = data?.description || (pageId === 'affiliate' ? 'The step-by-step master plan to launching automated high-ticket commissions from scratch.' :
+                    pageId === 'forex' ? 'Decode live institutional market charts, structure risk, and execute raw price action setups.' :
+                    'Immerse yourself in premium narrative universes. Volume 1 open instantly to all explorers.');
+                const price = data?.price || (pageId === 'affiliate' ? '$29.00' :
+                    pageId === 'forex' ? '$49.00' : 'Premium Subscription');
+                const link = data?.link || '#';
 
-                    if (titleEl) titleEl.textContent = data.title;
-                    if (descEl) descEl.textContent = data.description;
-                    if (pTitle) pTitle.textContent = data.title;
-                    if (pPrice) pPrice.textContent = data.price;
-                    if (pDesc) pDesc.textContent = data.description;
-                    if (pLink) pLink.href = data.link;
-                }
+                // Update homepage cards
+                const cardTitle = document.getElementById(`card-title-${pageId}`);
+                const cardDesc = document.getElementById(`card-desc-${pageId}`);
+                if (cardTitle) cardTitle.textContent = title;
+                if (cardDesc) cardDesc.textContent = desc;
+
+                // Update sales pages
+                const pTitle = document.getElementById(`page-title-${pageId}`);
+                const pPrice = document.getElementById(`page-price-${pageId}`);
+                const pDesc = document.getElementById(`page-desc-${pageId}`);
+                const pLink = document.getElementById(`page-link-${pageId}`);
+                if (pTitle) pTitle.textContent = title;
+                if (pPrice) pPrice.textContent = price;
+                if (pDesc) pDesc.textContent = desc;
+                if (pLink) pLink.href = link;
+
+                // Increment counter regardless of doc existence
                 loadedCount++;
                 if (loadedCount >= 3) {
-                    document.getElementById('pageLoader').classList.add('hidden');
+                    const loader = document.getElementById('pageLoader');
+                    if (loader) loader.classList.add('hidden');
                 }
-            }, () => {
+            }, (error) => {
+                // On error, still increment so loader hides
+                console.warn('Listener error for', pageId, error);
                 loadedCount++;
                 if (loadedCount >= 3) {
-                    document.getElementById('pageLoader').classList.add('hidden');
+                    const loader = document.getElementById('pageLoader');
+                    if (loader) loader.classList.add('hidden');
                 }
             });
 
@@ -702,6 +721,7 @@
                 document.getElementById('logoutBtn').addEventListener('click', () => signOut(auth));
                 closeAuthModal();
 
+                // Admin email check – CHANGE THIS TO YOUR OWN EMAIL
                 if (user.email === "rahamaovaiozasuleiman@gmail.com") {
                     adminBtn.classList.remove('hidden');
                 } else {
@@ -719,6 +739,7 @@
             e.preventDefault();
             if (!window.currentUserData) { openAuthModal(); return; }
             const input = document.getElementById('forumMsg');
+            if (!input) return;
             const txt = input.value.trim();
             if (!txt) return;
             try {
@@ -737,8 +758,12 @@
         window.submitReview = async function(e, assetId) {
             e.preventDefault();
             if (!window.currentUserData) { openAuthModal(); return; }
-            const comment = document.getElementById(`rate-comment-${assetId}`).value;
-            const score = document.getElementById(`rate-score-${assetId}`).value;
+            const commentEl = document.getElementById(`rate-comment-${assetId}`);
+            const scoreEl = document.getElementById(`rate-score-${assetId}`);
+            if (!commentEl || !scoreEl) return;
+            const comment = commentEl.value.trim();
+            const score = scoreEl.value;
+            if (!comment) { alert('Please write a comment.'); return; }
             try {
                 await addDoc(collection(db, `reviews_${assetId}`), {
                     user: window.currentUserData.email,
@@ -746,32 +771,60 @@
                     score,
                     timestamp: new Date().toISOString()
                 });
-                document.getElementById(`rate-comment-${assetId}`).value = '';
+                commentEl.value = '';
                 alert('✅ Review posted!');
             } catch (err) {
                 alert('Error: ' + err.message);
-            };
+            }
+        };
 
-        // ── CMS Save ──
+        // ── CMS Save (FIXED: validation, safe element access) ──
         document.getElementById('cmsForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+
+            // Get elements safely
             const btn = document.getElementById('saveBtn');
-            const target = document.getElementById('targetPage').value;
+            const targetSelect = document.getElementById('targetPage');
+            const titleInput = document.getElementById('editTitle');
+            const priceInput = document.getElementById('editPrice');
+            const descInput = document.getElementById('editDesc');
+            const linkInput = document.getElementById('editLink');
+
+            // Check all exist
+            if (!btn || !targetSelect || !titleInput || !priceInput || !descInput || !linkInput) {
+                alert('❌ Form elements missing. Please check IDs.');
+                return;
+            }
+
+            const target = targetSelect.value;
+            const title = titleInput.value.trim();
+            const price = priceInput.value.trim();
+            const desc = descInput.value.trim();
+            const link = linkInput.value.trim();
+
+            // Validate
+            if (!title || !price || !desc || !link) {
+                alert('⚠️ All fields must be filled.');
+                return;
+            }
+
+            // Disable button and show spinner
             btn.disabled = true;
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Deploying…`;
 
             try {
                 await setDoc(doc(db, "cms_pages", target), {
-                    title: document.getElementById('editTitle').value,
-                    price: document.getElementById('editPrice').value,
-                    description: document.getElementById('editDesc').value,
-                    link: document.getElementById('editLink').value,
+                    title,
+                    price,
+                    description: desc,
+                    link,
                     updatedAt: new Date().toISOString()
                 });
                 alert('✅ Changes deployed across platform.');
                 document.getElementById('cmsForm').reset();
                 switchView('home');
             } catch (err) {
+                console.error('CMS Save Error:', err);
                 alert('❌ ' + err.message);
             } finally {
                 btn.disabled = false;
@@ -779,19 +832,48 @@
             }
         });
 
-        // ── Auth Handlers ──
-        document.getElementById('googleAuthBtn').addEventListener('click', () =>
-            signInWithPopup(auth, googleProvider).catch(e => alert(e.message))
-        );
-        document.getElementById('loginBtn').addEventListener('click', () => {
-            const email = document.getElementById('authEmail').value;
-            const pass = document.getElementById('authPass').value;
-            signInWithEmailAndPassword(auth, email, pass).catch(e => alert(e.message));
+        // ── Auth Handlers (FIXED: success callbacks, validation) ──
+        document.getElementById('googleAuthBtn').addEventListener('click', () => {
+            signInWithPopup(auth, googleProvider)
+                .then(() => {
+                    alert('✅ Signed in with Google!');
+                    closeAuthModal();
+                })
+                .catch(e => alert('❌ ' + e.message));
         });
+
+        document.getElementById('loginBtn').addEventListener('click', () => {
+            const email = document.getElementById('authEmail')?.value.trim();
+            const pass = document.getElementById('authPass')?.value.trim();
+            if (!email || !pass) {
+                alert('⚠️ Please enter email and password.');
+                return;
+            }
+            signInWithEmailAndPassword(auth, email, pass)
+                .then(() => {
+                    alert('✅ Logged in successfully!');
+                    closeAuthModal();
+                })
+                .catch(e => alert('❌ ' + e.message));
+        });
+
         document.getElementById('registerBtn').addEventListener('click', () => {
-            const email = document.getElementById('authEmail').value;
-            const pass = document.getElementById('authPass').value;
-            createUserWithEmailAndPassword(auth, email, pass).catch(e => alert(e.message));
+            const email = document.getElementById('authEmail')?.value.trim();
+            const pass = document.getElementById('authPass')?.value.trim();
+            if (!email || !pass) {
+                alert('⚠️ Please enter email and password.');
+                return;
+            }
+            if (pass.length < 6) {
+                alert('⚠️ Password must be at least 6 characters.');
+                return;
+            }
+            createUserWithEmailAndPassword(auth, email, pass)
+                .then(() => {
+                    alert('✅ Account created! You are now signed in.');
+                    closeAuthModal();
+                })
+                .catch(e => alert('❌ ' + e.message));
         });
     </script>
 
@@ -800,16 +882,22 @@
         function switchView(viewId) {
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
             const target = document.getElementById(viewId);
-            if (target) target.classList.add('active');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (target) {
+                target.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                console.warn('View not found:', viewId);
+            }
         }
 
         function openAuthModal() {
-            document.getElementById('authModal').classList.remove('hidden');
+            const modal = document.getElementById('authModal');
+            if (modal) modal.classList.remove('hidden');
         }
 
         function closeAuthModal() {
-            document.getElementById('authModal').classList.add('hidden');
+            const modal = document.getElementById('authModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         // Close modal on backdrop click
