@@ -1,247 +1,244 @@
-<script>
-        // Global Application State Mock
-        const platformState = {
-            currentUser: null,
-            products: {
-                affiliate: {
-                    title: "Affiliate Marketing Blueprint",
-                    price: "$29.00",
-                    desc: "The step-by-step master plan to launching automated high-ticket commissions from scratch.",
-                    link: "#"
-                },
-                forex: {
-                    title: "Forex Trading Playbook",
-                    price: "$49.00",
-                    desc: "Decode live institutional market charts, structure risk, and execute raw price action setups.",
-                    link: "#"
-                },
-                stories: {
-                    title: "Epic Adventure Stories",
-                    price: "Premium Subscription",
-                    desc: "Immerse yourself in premium narrative universes. Volume 1 open instantly to all explorers.",
-                    link: "#"
-                }
-            },
-            reviews: {
-                affiliate: [],
-                forex: []
-            },
-            chatMessages: [
-                { user: "System Core", text: "Global node established. Welcome to Samdigital08 Network.", time: "12:00", system: true },
-                { user: "Alpha_Trader", text: "The raw price action setups in the forex playbook are insane. Caught 40 pips on London open.", time: "14:23", system: false },
-                { user: "NicheMaster", text: "Automated storefront setup completed. Whop integration is incredibly smooth.", time: "15:41", system: false }
-            ]
-        };
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samdigital08 Platform</title>
+    <!-- Tailwind CSS for high-end styling -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome for Premium Interface Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased flex flex-col min-h-screen">
 
-        // Initialize App & Simulation Loading Screen
-        document.addEventListener("DOMContentLoaded", () => {
-            setTimeout(() => {
-                const loader = document.getElementById("pageLoader");
-                if (loader) {
-                    loader.style.transition = "opacity 0.5s ease";
-                    loader.style.opacity = "0";
-                    setTimeout(() => loader.remove(), 500);
-                }
-            }, 1200);
-
-            // Sync structural DOM with standard data values
-            syncDOMWithCMSState();
-            renderChatStream();
-        });
-
-        // View Router Switching Core
-        function switchView(viewId) {
-            document.querySelectorAll('.view-section').forEach(section => {
-                section.classList.remove('active');
-            });
-            const targetedSection = document.getElementById(viewId);
-            if (targetedSection) {
-                targetedSection.classList.add('active');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-        }
-
-        // Auth Modal Controls
-        function openAuthModal() {
-            const modal = document.getElementById("authModal");
-            modal.classList.remove("hidden");
-            modal.classList.add("flex");
-        }
-
-        function closeAuthModal() {
-            const modal = document.getElementById("authModal");
-            modal.classList.remove("flex");
-            modal.classList.add("hidden");
-            document.getElementById("loginForm").reset();
-        }
-
-        // Mock Authentication Handler
-        document.getElementById("loginForm").addEventListener("submit", (e) => {
-            e.preventDefault();
-            const user = document.getElementById("authUsername").value.trim();
-            
-            platformState.currentUser = user;
-            
-            // Adjust header system status UI
-            document.getElementById("authStatus").innerHTML = `
-                <div class="flex items-center space-x-3 bg-slate-950 border border-slate-800 py-1 px-3 rounded-xl">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="text-xs font-semibold tracking-wide text-slate-300">${user}</span>
-                    <button onclick="logoutProfile()" class="text-[11px] text-rose-400 hover:underline font-bold pl-1">Exit</button>
-                </div>
-            `;
-
-            // Reveal hidden Admin Desk operations block if logged in as admin
-            if (user.toLowerCase() === "admin") {
-                document.getElementById("adminBtn").classList.remove("hidden");
-            }
-
-            closeAuthModal();
-        });
-
-        function logoutProfile() {
-            platformState.currentUser = null;
-            document.getElementById("adminBtn").classList.add("hidden");
-            document.getElementById("authStatus").innerHTML = `
+    <!-- Premium Navigation Bar -->
+    <nav class="bg-slate-950 border-b border-slate-800 sticky top-0 z-50 px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center space-x-6">
+            <div class="flex items-center space-x-2 font-black text-xl tracking-wide text-emerald-400 cursor-pointer" onclick="switchView('home')">
+                <i class="fa-solid fa-cubes-three-dashed"></i> <span>Samdigital08</span>
+            </div>
+            <!-- Community Tab Shortcut -->
+            <button onclick="switchView('community-forum')" class="hidden sm:flex items-center space-x-1.5 text-sm text-slate-400 hover:text-white transition font-medium">
+                <i class="fa-solid fa-comments text-slate-500"></i> <span>Community Hub</span>
+            </button>
+        </div>
+        <div class="flex items-center space-x-3">
+            <button onclick="switchView('admin-panel')" id="adminBtn" class="hidden text-xs bg-purple-600 hover:bg-purple-700 px-3 py-1.5 rounded-lg font-bold tracking-wide transition shadow-lg shadow-purple-600/20">Control Desk</button>
+            <div id="authStatus">
                 <button onclick="openAuthModal()" class="text-sm bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold px-4 py-1.5 rounded-lg transition">Login</button>
-            `;
-            switchView('home');
-        }
+            </div>
+        </div>
+    </nav>
 
-        // Dynamic Database (CMS Engine) Synchronization
-        function syncDOMWithCMSState() {
-            Object.keys(platformState.products).forEach(key => {
-                const data = platformState.products[key];
-                
-                // Hompage Card sync
-                if (document.getElementById(`card-title-${key}`)) document.getElementById(`card-title-${key}`).innerText = data.title;
-                if (document.getElementById(`card-desc-${key}`)) document.getElementById(`card-desc-${key}`).innerText = data.desc;
-                
-                // Detailed Subpage asset sync
-                if (document.getElementById(`page-title-${key}`)) document.getElementById(`page-title-${key}`).innerText = data.title;
-                if (document.getElementById(`page-price-${key}`)) document.getElementById(`page-price-${key}`).innerText = data.price;
-                if (document.getElementById(`page-desc-${key}`)) document.getElementById(`page-desc-${key}`).innerText = data.desc;
-                
-                const linkAsset = document.getElementById(`page-link-${key}`);
-                if (linkAsset) {
-                    linkAsset.href = data.link;
-                    if(data.link === "#" || data.link === "") {
-                        linkAsset.innerText = "Checkout Gateway Unavailable";
-                        linkAsset.className = "inline-block bg-slate-800 text-slate-500 font-bold text-center px-8 py-3.5 rounded-xl cursor-not-allowed pointer-events-none";
-                    } else {
-                        linkAsset.innerText = key === "stories" ? "Unlock Master Access" : "Access Checkout Gateway";
-                        // Restore custom colored styling hooks per target asset
-                        if (key === 'affiliate') linkAsset.className = "inline-block bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-center px-8 py-3.5 rounded-xl transition shadow-lg shadow-emerald-500/20";
-                        if (key === 'forex') linkAsset.className = "inline-block bg-blue-500 hover:bg-blue-600 text-white font-bold text-center px-8 py-3.5 rounded-xl transition shadow-lg shadow-blue-500/20";
-                        if (key === 'stories') linkAsset.className = "inline-block bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-center px-8 py-3.5 rounded-xl transition shadow-lg shadow-amber-500/20";
-                    }
-                }
-            });
-        }
+    <!-- MOBILE COMMUNITY SHORTCUT FLOAT BAR -->
+    <div class="sm:hidden bg-slate-950 border-b border-slate-800 px-4 py-2 flex justify-center sticky top-[53px] z-40">
+        <button onclick="switchView('community-forum')" class="flex items-center space-x-2 text-xs bg-slate-900 border border-slate-800 px-4 py-1.5 rounded-full text-slate-300 font-bold">
+            <i class="fa-solid fa-comments text-emerald-400"></i> <span>Enter Global Community Chat</span>
+        </button>
+    </div>
 
-        // Admin CMS Content Broadcaster submission
-        document.getElementById("cmsForm").addEventListener("submit", (e) => {
-            e.preventDefault();
-            const target = document.getElementById("targetPage").value;
-            
-            platformState.products[target].title = document.getElementById("editTitle").value.trim();
-            platformState.products[target].price = document.getElementById("editPrice").value.trim();
-            platformState.products[target].desc = document.getElementById("editDesc").value.trim();
-            platformState.products[target].link = document.getElementById("editLink").value.trim();
+    <!-- LOADING SHIELD OVERLAY -->
+    <div id="pageLoader" class="fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center space-y-4">
+        <i class="fa-solid fa-circle-notch fa-spin text-4xl text-emerald-400"></i>
+        <p class="text-xs tracking-widest text-slate-500 font-bold uppercase">Syncing Dashboard Equipment...</p>
+    </div>
 
-            syncDOMWithCMSState();
-            document.getElementById("cmsForm").reset();
-            
-            // Pop temporary feedback notice alert element cleanly
-            const alertBox = document.createElement("div");
-            alertBox.className = "fixed bottom-6 right-6 bg-purple-600 text-white text-xs font-black px-5 py-3 rounded-xl shadow-2xl z-50 animate-bounce";
-            alertBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> Configuration Synchronized Successfully!`;
-            document.body.appendChild(alertBox);
-            setTimeout(() => alertBox.remove(), 3500);
+    <!-- CONTENT WRAPPER TO PUSH FOOTER TO BOTTOM -->
+    <div class="flex-grow">
+        <!-- MAIN HOME VIEW -->
+        <main id="home" class="view-section active max-w-6xl mx-auto px-4 py-8">
+            <header class="text-center my-12">
+                <h1 class="text-4xl md:text-5xl font-black tracking-tight text-white mb-4">Unlock Premium Digital Expertise</h1>
+                <p class="text-slate-400 max-w-2xl mx-auto text-lg">Master wealth-building skills and dive into breathtaking world-class narratives.</p>
+            </header>
 
-            switchView('home');
-        });
-
-        // Populate Input defaults automatically when selecting targets in CMS configuration desk
-        document.getElementById("targetPage").addEventListener("change", (e) => {
-            const product = platformState.products[e.target.value];
-            document.getElementById("editTitle").value = product.title;
-            document.getElementById("editPrice").value = product.price;
-            document.getElementById("editDesc").value = product.desc;
-            document.getElementById("editLink").value = product.link === "#" ? "" : product.link;
-        });
-
-        // Ratings & User Reviews Controller
-        function submitReview(event, niche) {
-            event.preventDefault();
-            const rating = document.getElementById(`rate-score-${niche}`).value;
-            const comment = document.getElementById(`rate-comment-${niche}`).value.trim();
-            const reviewer = platformState.currentUser || "Anonymous Explorer";
-
-            platformState.reviews[niche].unshift({
-                reviewer,
-                rating: parseInt(rating),
-                comment,
-                date: new Date().toLocaleDateString()
-            });
-
-            document.getElementById(`rate-comment-${niche}`).value = "";
-            renderReviews(niche);
-        }
-
-        function renderReviews(niche) {
-            const container = document.getElementById(`reviews-list-${niche}`);
-            const dataPool = platformState.reviews[niche];
-
-            if (dataPool.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-500 italic">No verified platform reviews logged yet.</p>`;
-                return;
-            }
-
-            container.innerHTML = dataPool.map(rev => `
-                <div class="bg-slate-900 border border-slate-800/60 p-3 rounded-xl">
-                    <div class="flex justify-between items-center mb-1">
-                        <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                            <i class="fa-solid fa-user text-[10px] text-slate-500"></i> ${rev.reviewer}
-                        </span>
-                        <span class="text-[10px] text-slate-500">${rev.date}</span>
+            <!-- The 3 Main Niches Grid -->
+            <div class="grid md:grid-cols-3 gap-6 mt-12">
+                <!-- Niche 1: Affiliate Marketing -->
+                <div class="bg-slate-950 rounded-2xl border border-slate-800 p-6 flex flex-col justify-between hover:border-emerald-500/50 transition duration-300 shadow-xl">
+                    <div>
+                        <div class="w-12 h-12 bg-emerald-500/10 text-emerald-400 rounded-xl flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-chart-line"></i></div>
+                        <h3 id="card-title-affiliate" class="text-xl font-bold text-white mb-2">Affiliate Marketing Blueprint</h3>
+                        <p id="card-desc-affiliate" class="text-slate-400 text-sm leading-relaxed">The step-by-step master plan to launching automated high-ticket commissions from scratch.</p>
                     </div>
-                    <div class="text-amber-400 text-[10px] mb-1.5">${"★".repeat(rev.rating)}${"☆".repeat(5-rev.rating)}</div>
-                    <p class="text-xs text-slate-400 leading-relaxed">${rev.comment}</p>
+                    <button onclick="switchView('affiliate-sales')" class="mt-6 w-full bg-slate-800 hover:bg-slate-700 text-white font-medium py-2.5 rounded-xl transition">Explore Guide</button>
                 </div>
-            `).join('');
-        }
 
-        // Live Chat Interface Stream Controller
-        function renderChatStream() {
-            const container = document.getElementById("forum-chat-stream");
-            container.innerHTML = platformState.chatMessages.map(msg => {
-                if (msg.system) {
-                    return `<div class="bg-slate-900/60 border border-slate-800 text-center py-1.5 px-3 rounded-xl text-[11px] font-medium text-slate-500 tracking-wide">${msg.text}</div>`;
-                }
-                return `
-                    <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl max-w-[85%] self-start">
-                        <div class="flex items-baseline space-x-2 mb-0.5">
-                            <span class="font-black text-xs text-emerald-400">${msg.user}</span>
-                            <span class="text-[9px] text-slate-500">${msg.time}</span>
-                        </div>
-                        <p class="text-slate-300 leading-relaxed text-xs">${msg.text}</p>
+                <!-- Niche 2: Forex Trading -->
+                <div class="bg-slate-950 rounded-2xl border border-slate-800 p-6 flex flex-col justify-between hover:border-blue-500/50 transition duration-300 shadow-xl">
+                    <div>
+                        <div class="w-12 h-12 bg-blue-500/10 text-blue-400 rounded-xl flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-chart-bar"></i></div>
+                        <h3 id="card-title-forex" class="text-xl font-bold text-white mb-2">Forex Trading Playbook</h3>
+                        <p id="card-desc-forex" class="text-slate-400 text-sm leading-relaxed">Decode live institutional market charts, structure risk, and execute raw price action setups.</p>
                     </div>
-                `;
-            }).join('');
-            container.scrollTop = container.scrollHeight;
-        }
+                    <button onclick="switchView('forex-sales')" class="mt-6 w-full bg-slate-800 hover:bg-slate-700 text-white font-medium py-2.5 rounded-xl transition">Explore Strategy</button>
+                </div>
 
-        document.getElementById("forumForm").addEventListener("submit", (e) => {
-            e.preventDefault();
-            const msgInput = document.getElementById("forumMsg");
-            const text = msgInput.value.trim();
-            const user = platformState.currentUser || "Guest_Explorer";
+                <!-- Niche 3: Adventure Stories -->
+                <div class="bg-slate-950 rounded-2xl border border-slate-800 p-6 flex flex-col justify-between hover:border-amber-500/50 transition duration-300 shadow-xl">
+                    <div>
+                        <div class="w-12 h-12 bg-amber-500/10 text-amber-400 rounded-xl flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-book-bookmark"></i></div>
+                        <h3 id="card-title-stories" class="text-xl font-bold text-white mb-2">Epic Adventure Stories</h3>
+                        <p id="card-desc-stories" class="text-slate-400 text-sm leading-relaxed">Immerse yourself in premium narrative universes. Volume 1 open instantly to all explorers.</p>
+                    </div>
+                    <button onclick="switchView('stories-library')" class="mt-6 w-full bg-slate-800 hover:bg-slate-700 text-white font-medium py-2.5 rounded-xl transition">Read Volumes</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- DYNAMIC SALES PAGES -->
+        <section id="affiliate-sales" class="view-section max-w-4xl mx-auto px-4 py-12">
+            <button onclick="switchView('home')" class="text-slate-400 hover:text-white mb-6 flex items-center space-x-2"><i class="fa-solid fa-arrow-left"></i> <span>Back</span></button>
+            <div class="bg-slate-950 border border-slate-800 rounded-3xl p-8 shadow-2xl relative overflow-hidden mb-8">
+                <span class="text-xs uppercase tracking-widest text-emerald-400 font-bold bg-emerald-400/10 px-3 py-1 rounded-full">Premium Blueprint</span>
+                <h2 id="page-title-affiliate" class="text-3xl font-black text-white mt-4 mb-2">Affiliate Marketing Guide Masterclass</h2>
+                <div class="text-2xl font-black text-emerald-400 mb-4" id="page-price-affiliate">$29.00</div>
+                <p id="page-desc-affiliate" class="text-slate-400 text-base mb-8 leading-relaxed">Uncover the backend framework behind scaleable automated niche digital storefronts.</p>
+                <a id="page-link-affiliate" href="#" target="_blank" class="inline-block bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-center px-8 py-3.5 rounded-xl transition shadow-lg shadow-emerald-500/20">Access Checkout Gateway</a>
+            </div>
+            <!-- REVIEWS CONTAINER SYSTEM -->
+            <div class="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-xl">
+                <h3 class="text-lg font-black mb-4"><i class="fa-solid fa-star text-amber-400"></i> Customer Reviews & Ratings</h3>
+                <div id="reviews-list-affiliate" class="space-y-4 mb-6 max-h-80 overflow-y-auto pr-2">
+                    <p class="text-xs text-slate-500 italic">No verified platform reviews logged yet.</p>
+                </div>
+                <form onsubmit="submitReview(event, 'affiliate')" class="border-t border-slate-800 pt-4 space-y-3">
+                    <div class="flex items-center space-x-2">
+                        <label class="text-xs uppercase font-bold text-slate-400">Your Rating:</label>
+                        <select id="rate-score-affiliate" class="bg-slate-900 border border-slate-700 text-xs text-white rounded-lg p-1.5 focus:outline-none">
+                            <option value="5">⭐⭐⭐⭐⭐ 5 Stars</option>
+                            <option value="4">⭐⭐⭐⭐ 4 Stars</option>
+                            <option value="3">⭐⭐⭐ 3 Stars</option>
+                            <option value="2">⭐⭐ 2 Stars</option>
+                            <option value="1">⭐ 1 Star</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="rate-comment-affiliate" placeholder="Write an honest user feedback review..." class="flex-grow bg-slate-900 border border-slate-700 text-sm text-white rounded-xl px-4 py-2.5 focus:outline-none focus:border-emerald-500" required>
+                        <button type="submit" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold px-4 py-2.5 rounded-xl text-sm transition">Post</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section id="forex-sales" class="view-section max-w-4xl mx-auto px-4 py-12">
+            <button onclick="switchView('home')" class="text-slate-400 hover:text-white mb-6 flex items-center space-x-2"><i class="fa-solid fa-arrow-left"></i> <span>Back</span></button>
+            <div class="bg-slate-950 border border-slate-800 rounded-3xl p-8 shadow-2xl relative overflow-hidden mb-8">
+                <span class="text-xs uppercase tracking-widest text-blue-400 font-bold bg-blue-400/10 px-3 py-1 rounded-full">Pro Playbook</span>
+                <h2 id="page-title-forex" class="text-3xl font-black text-white mt-4 mb-2">Advanced Forex Price Action Guide</h2>
+                <div class="text-2xl font-black text-blue-400 mb-4" id="page-price-forex">$49.00</div>
+                <p id="page-desc-forex" class="text-slate-400 text-base mb-8 leading-relaxed">Skip indicators. Read institutional candlestick structures with exact risk models.</p>
+                <a id="page-link-forex" href="#" target="_blank" class="inline-block bg-blue-500 hover:bg-blue-600 text-white font-bold text-center px-8 py-3.5 rounded-xl transition shadow-lg shadow-blue-500/20">Access Checkout Gateway</a>
+            </div>
+            <!-- REVIEWS FOR FOREX -->
+            <div class="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-xl">
+                <h3 class="text-lg font-black mb-4"><i class="fa-solid fa-star text-amber-400"></i> Customer Reviews & Ratings</h3>
+                <div id="reviews-list-forex" class="space-y-4 mb-6 max-h-80 overflow-y-auto pr-2">
+                    <p class="text-xs text-slate-500 italic">No verified platform reviews logged yet.</p>
+                </div>
+                <form onsubmit="submitReview(event, 'forex')" class="border-t border-slate-800 pt-4 space-y-3">
+                    <div class="flex items-center space-x-2">
+                        <label class="text-xs uppercase font-bold text-slate-400">Your Rating:</label>
+                        <select id="rate-score-forex" class="bg-slate-900 border border-slate-700 text-xs text-white rounded-lg p-1.5 focus:outline-none">
+                            <option value="5">⭐⭐⭐⭐⭐ 5 Stars</option>
+                            <option value="4">⭐⭐⭐⭐ 4 Stars</option>
+                            <option value="3">⭐⭐⭐ 3 Stars</option>
+                            <option value="2">⭐⭐ 2 Stars</option>
+                            <option value="1">⭐ 1 Star</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="rate-comment-forex" placeholder="Write an honest user feedback review..." class="flex-grow bg-slate-900 border border-slate-700 text-sm text-white rounded-xl px-4 py-2.5 focus:outline-none focus:border-blue-500" required>
+                        <button type="submit" class="bg-slate-800 hover:bg-slate-700 text-blue-400 font-bold px-4 py-2.5 rounded-xl text-sm transition">Post</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section id="stories-library" class="view-section max-w-4xl mx-auto px-4 py-12">
+            <button onclick="switchView('home')" class="text-slate-400 hover:text-white mb-6 flex items-center space-x-2"><i class="fa-solid fa-arrow-left"></i> <span>Back</span></button>
+            <div class="bg-slate-950 border border-slate-800 rounded-3xl p-8 shadow-2xl relative overflow-hidden mb-6">
+                <span class="text-xs uppercase tracking-widest text-amber-400 font-bold bg-amber-400/10 px-3 py-1 rounded-full">Chronicles</span>
+                <h2 id="page-title-stories" class="text-3xl font-black text-white mt-4 mb-2">Epic Adventure Stories Archive</h2>
+                <div class="text-2xl font-black text-amber-400 mb-4" id="page-price-stories">Premium Subscription</div>
+                <p id="page-desc-stories" class="text-slate-400 text-base mb-8 leading-relaxed">Immerse yourself in premium narrative universes. Volume 1 open instantly to all explorers.</p>
+                <a id="page-link-stories" href="#" target="_blank" class="inline-block bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-center px-8 py-3.5 rounded-xl transition shadow-lg shadow-amber-500/20">Unlock Master Access</a>
+            </div>
+        </section>
+
+        <!-- LIVE GLOBAL COMMUNITY FORUM VIEW -->
+        <section id="community-forum" class="view-section max-w-4xl mx-auto px-4 py-12">
+            <button onclick="switchView('home')" class="text-slate-400 hover:text-white mb-6 flex items-center space-x-2"><i class="fa-solid fa-arrow-left"></i> <span>Back Home</span></button>
+            <div class="bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col h-[550px]">
+                <div class="border-b border-slate-800 pb-3 mb-4">
+                    <h2 class="text-2xl font-black text-white flex items-center space-x-2"><i class="fa-solid fa-comments text-emerald-400"></i> <span>Global Elite Discussion Hub</span></h2>
+                    <p class="text-xs text-slate-500">Real-time network lounge for members of Samdigital08.</p>
+                </div>
+                <!-- Interactive Stream Content Box -->
+                <div id="forum-chat-stream" class="flex-grow overflow-y-auto space-y-3 pr-2 mb-4 text-sm flex flex-col justify-end">
+                    <p class="text-center text-xs text-slate-600 italic">Connecting encryption pipelines...</p>
+                </div>
+                <!-- Input Message Dock -->
+                <form id="forumForm" class="flex gap-2 border-t border-slate-800 pt-4">
+                    <input type="text" id="forumMsg" placeholder="Type a message or share an update with the platform..." class="flex-grow bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500" required>
+                    <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-6 rounded-xl text-sm transition"><i class="fa-solid fa-paper-plane"></i></button>
+                </form>
+            </div>
+        </section>
+
+        <!-- THE ADVANCED CONTROL PANELS EQUIPMENT -->
+        <section id="admin-panel" class="view-section max-w-4xl mx-auto px-4 py-12">
+            <h2 class="text-3xl font-black text-purple-400 mb-2"><i class="fa-solid fa-sliders"></i> Central Operations Panel</h2>
+            <p class="text-slate-400 mb-8 text-sm">Select any target section below to instantly push live edits to your cloud database.</p>
             
-            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            
-            platformState.chatMessages.push({ user, text, time: timeStr, system: false });
-            msgInput.value = "";
-            renderChatStream();
-        });
-    </script>
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+                <form id="cmsForm" class="space-y-4">
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-400 mb-2">Target Interface Asset</label>
+                        <select id="targetPage" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white font-medium focus:outline-none focus:border-purple-500">
+                            <option value="affiliate">Affiliate Marketing Page & Homepage Card</option>
+                            <option value="forex">Forex Trading Page & Homepage Card</option>
+                            <option value="stories">Adventure Stories Page & Homepage Card</option>
+                        </select>
+                    </div>
+                    
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-400 mb-2">Display Title Text</label>
+                            <input type="text" id="editTitle" placeholder="e.g., Affiliate Master Plan v3" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-purple-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase font-bold tracking-wider text-slate-400 mb-2">Display Price Label</label>
+                            <input type="text" id="editPrice" placeholder="e.g., $29.00 or Locked" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-purple-500" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-400 mb-2">Comprehensive Core Description Content</label>
+                        <textarea id="editDesc" placeholder="Write premium product summary hooks or story outlines here..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white h-32 focus:outline-none focus:border-purple-500" required></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs uppercase font-bold tracking-wider text-slate-400 mb-2">Secure Whop Checkout Gateway URL</label>
+                        <input type="url" id="editLink" placeholder="https://whop.com/checkout/your-product-id" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-purple-500" required>
+                    </div>
+
+                    <button type="submit" id="saveBtn" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3.5 rounded-xl transition shadow-lg shadow-purple-600/20 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Deploy Live Configuration Changes
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <!-- PREMIUM SIGNATURE OWNER FOOTER BAR -->
+    <footer class="bg-slate-950 border-t border-slate-800 py-6 text-center text-xs tracking-wider text-slate-500">
+        <p class="mb-1 font-semibold text-slate-400">Samdigital08 Platform &copy; 2026 | All Rights Reserved</p>
+        <p>Owned by <span class="text-emerald-400 font-bold">Suleiman Abdulmanaf</span></p>
+    </footer>
+
+    <!-- AUTHENTICATION DIA
